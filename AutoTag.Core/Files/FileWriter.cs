@@ -103,7 +103,8 @@ public class FileWriter(
                     }
                     else
                     {
-                        file.Tag.Pictures = GetPicturesWithCover(file, new Picture(imgBytes) { Filename = "cover.jpg" });
+                        file.Tag.Pictures =
+                            GetPicturesWithCover(file, new Picture(imgBytes) { Filename = "cover.jpg" });
                     }
                 }
                 else if (string.IsNullOrEmpty(metadata.CoverURL) && config.AddCoverArt)
@@ -178,7 +179,8 @@ public class FileWriter(
         if (string.IsNullOrEmpty(sourceDirectory)
             || sourceDirectory == targetDirectory
             || !fs.DirectoryExists(sourceDirectory)
-            || !fs.DirectoryIsEmpty(sourceDirectory))
+            || !fs.GetDirectoryContents(new DirectoryInfo(sourceDirectory))
+                .All(f => config.IgnoredFiles.Any(i => i.IsIgnored(f))))
         {
             return;
         }
@@ -196,8 +198,8 @@ public class FileWriter(
     }
 
     /// <summary>
-    /// Matroska stores every attachment as a picture, including the fonts that ASS/SSA subtitles need.
-    /// Replacing all pictures with the cover would delete them, so only image attachments are replaced there.
+    ///     Matroska stores every attachment as a picture, including the fonts that ASS/SSA subtitles need.
+    ///     Replacing all pictures with the cover would delete them, so only image attachments are replaced there.
     /// </summary>
     private static IPicture[] GetPicturesWithCover(File file, IPicture cover)
         => (file.TagTypes & TagTypes.Matroska) == TagTypes.Matroska

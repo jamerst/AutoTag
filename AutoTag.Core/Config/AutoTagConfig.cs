@@ -4,7 +4,7 @@ namespace AutoTag.Core.Config;
 
 public class AutoTagConfig
 {
-    public const int CurrentVer = 16;
+    public const int CurrentVer = 17;
 
     public int ConfigVer { get; set; } = CurrentVer;
 
@@ -50,4 +50,6 @@ public class AutoTagConfig
     public bool EpisodeGroup { get; set; }
 
     public List<FileNameReplace> FileNameReplaces { get; set; } = [];
+
+    public List<IgnoredFile> IgnoredFiles { get; set; } = [];
 }

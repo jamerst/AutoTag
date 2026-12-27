@@ -48,7 +48,7 @@ public class FileSystem : IFileSystem
 
     public bool DirectoryIsEmpty(string path) => !Directory.EnumerateFileSystemEntries(path).Any();
 
-    public void DeleteDirectory(string path) => Directory.Delete(path);
+    public void DeleteDirectory(string path) => Directory.Delete(path, true);
 
     public bool PathContainsDirectory(string path) => path.Contains(Path.DirectorySeparatorChar);
 

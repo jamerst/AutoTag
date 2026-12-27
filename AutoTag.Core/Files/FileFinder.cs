@@ -77,37 +77,36 @@ public class FileFinder(AutoTagConfig config, IFileSystem fs, IUserInterface ui,
         {
             if (fs.Exists(entry))
             {
-                switch (entry)
+                if (!config.IgnoredFiles.Any(i => i.IsIgnored(entry)))
                 {
-                    case DirectoryInfo directory:
-                        ui.DisplayMessage($"Adding all files in directory '{directory}'", MessageType.Log);
+                    switch (entry)
+                    {
+                        case DirectoryInfo directory:
+                            ui.DisplayMessage($"Adding all files in directory '{directory}'", MessageType.Log);
 
-                        foreach (var file in FindFilesInDirectory(fs.GetDirectoryContents(directory)))
-                        {
-                            yield return file;
-                        }
+                            foreach (var file in FindFilesInDirectory(fs.GetDirectoryContents(directory)))
+                            {
+                                yield return file;
+                            }
 
-                        break;
+                            break;
 
-                    case FileInfo file when IsSupportedFile(file):
-                        // add file if not already added and has a supported file extension
-                        ui.DisplayMessage($"Adding file '{file}'", MessageType.Log);
+                        case FileInfo file when IsSupportedFile(file):
+                            // add file if not already added and has a supported file extension
+                            ui.DisplayMessage($"Adding file '{file}'", MessageType.Log);
 
-                        yield return new TaggingFile
-                        {
-                            Path = file.FullName,
-                            Taggable = IsTaggableVideoFile(file.Extension)
-                        };
-                        break;
+                            yield return new TaggingFile
+                            {
+                                Path = file.FullName,
+                                Taggable = IsTaggableVideoFile(file.Extension)
+                            };
+                            break;
 
-                    default:
-                        ui.DisplayMessage($"Unsupported file: '{entry}'", MessageType.Log | MessageType.Error);
-                        break;
+                        default:
+                            ui.DisplayMessage($"Unsupported file: '{entry}'", MessageType.Log | MessageType.Error);
+                            break;
+                    }
                 }
-            }
-            else
-            {
-                ui.DisplayMessage($"Path not found: {entry}", MessageType.Error);
             }
         }
     }

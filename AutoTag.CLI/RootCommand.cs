@@ -9,11 +9,6 @@ namespace AutoTag.CLI;
 
 public class RootCommand(IAnsiConsole console) : AsyncCommand<RootCommandSettings>
 {
-    private static readonly JsonSerializerOptions PrintJsonOptions = new()
-    {
-        WriteIndented = true
-    };
-
     public override async Task<int> ExecuteAsync(CommandContext context, RootCommandSettings cmdSettings,
         CancellationToken cancellationToken)
     {
@@ -33,6 +28,11 @@ public class RootCommand(IAnsiConsole console) : AsyncCommand<RootCommandSetting
         var configService = host.Services.GetRequiredService<IAutoTagConfigService>();
         var config = await configService.LoadOrGenerateConfigAsync(cmdSettings.ConfigPath);
 
+        if (config is null)
+        {
+            return 1;
+        }
+
         cmdSettings.UpdateConfig(config);
 
         if (cmdSettings.SetDefault)
@@ -42,7 +42,12 @@ public class RootCommand(IAnsiConsole console) : AsyncCommand<RootCommandSetting
 
         if (cmdSettings.PrintConfig)
         {
-            console.Write(new JsonText(JsonSerializer.Serialize(config, PrintJsonOptions)));
+            var jsonOptions = new JsonSerializerOptions
+            {
+                WriteIndented = true
+            };
+            jsonOptions.Converters.Add(new IgnoredFileJsonConverter());
+            console.Write(new JsonText(JsonSerializer.Serialize(config, jsonOptions)));
             return 0;
         }
 

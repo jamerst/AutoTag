@@ -44,12 +44,17 @@ public class ConfigTests(CLIFixture cli, ITestContextAccessor context) : CLITest
             "--remove-empty-folders",
             "--rename-ext", "nfo",
             "--rename-ext", ".jpg",
-            "--year"
+            "--year",
+            "--ignore", "*.txt",
+            "--ignore", "sample.*",
+            "--ignore", "ignore.abc"
         );
 
+        var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        jsonOptions.Converters.Add(new IgnoredFileJsonConverter());
         var config = JsonSerializer.Deserialize<AutoTagConfig>(
             await File.ReadAllTextAsync(ConfigPath, context.Current.CancellationToken),
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+            jsonOptions
         )!;
 
         using (new AssertionScope())
@@ -75,6 +80,9 @@ public class ConfigTests(CLIFixture cli, ITestContextAccessor context) : CLITest
             config.RemoveEmptyFolders.Should().BeTrue();
             config.RenameExtensions.Should().BeEquivalentTo(".nfo", ".jpg");
             config.Year.Should().BeTrue();
+            config.IgnoredFiles.Should().BeEquivalentTo([
+                IgnoredFile.Parse("*.txt"), IgnoredFile.Parse("sample.*"), IgnoredFile.Parse("ignore.abc")
+            ]);
         }
     }
 
@@ -92,7 +100,9 @@ public class ConfigTests(CLIFixture cli, ITestContextAccessor context) : CLITest
 
         var (output, _) = await cli.ExecuteAsync("--print-config");
 
-        var config = JsonSerializer.Deserialize<AutoTagConfig>(output)!;
+        var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        jsonOptions.Converters.Add(new IgnoredFileJsonConverter());
+        var config = JsonSerializer.Deserialize<AutoTagConfig>(output, jsonOptions)!;
 
         config.RenameFiles.Should().BeFalse();
         config.TVRenamePattern.Should().Be("{Series}/{Season:S00}{Episode:E00}");

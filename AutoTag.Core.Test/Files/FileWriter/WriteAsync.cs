@@ -131,7 +131,8 @@ public class WriteAsync
             MovieRenamePattern = GetPath("Movies", "{Title} ({Year})"),
             RemoveEmptyFolders = true,
             RenameFiles = true,
-            TagFiles = false
+            TagFiles = false,
+            IgnoredFiles = []
         };
 
         var mockFs = new Mock<IFileSystem>();
@@ -139,8 +140,57 @@ public class WriteAsync
             .Returns(false);
         mockFs.Setup(fs => fs.DirectoryExists(GetPath("Downloads")))
             .Returns(true);
-        mockFs.Setup(fs => fs.DirectoryIsEmpty(GetPath("Downloads")))
+        mockFs.Setup(fs => fs.GetDirectoryContents(new DirectoryInfo(GetPath("Downloads"))))
+            .Returns([]);
+        mockFs.Setup(fs => fs.GetDirectoryPath(It.Is((string s) => s.Contains("Downloads"))))
+            .Returns(GetPath("Downloads"));
+        mockFs.Setup(fs => fs.GetDirectoryPath(It.Is((string s) => s.Contains("Movies"))))
+            .Returns(GetPath("Movies"));
+        mockFs.Setup(fs => fs.PathContainsDirectory(It.IsAny<string>())).Returns(true);
+
+        var downloads = GetPath("Downloads");
+
+        var writer = GetInstance(config: config, fs: mockFs.Object);
+        var taggingFile = new TaggingFile
+        {
+            Path = GetPath("Downloads", "raw.mkv")
+        };
+        var metadata = new MovieFileMetadata
+        {
+            Title = "Movie",
+            Date = new DateTime(2020, 1, 1)
+        };
+
+        var result = await writer.WriteAsync(taggingFile, metadata);
+
+        result.Should().BeTrue();
+        mockFs.Verify(fs => fs.DeleteDirectory(downloads), Times.Once);
+    }
+
+    [Fact]
+    public async Task Should_RemoveSourceFolder_WhenSourceFolderHasIgnoredFilesAndAbsolutePatternUsed()
+    {
+        var config = new AutoTagConfig
+        {
+            MovieRenamePattern = GetPath("Movies", "{Title} ({Year})"),
+            RemoveEmptyFolders = true,
+            RenameFiles = true,
+            TagFiles = false,
+            IgnoredFiles = [IgnoredFile.Parse("*.txt"), IgnoredFile.Parse("*.nfo"), IgnoredFile.Parse("sample.*")]
+        };
+
+        var mockFs = new Mock<IFileSystem>();
+        mockFs.Setup(fs => fs.Exists(GetPath("Movies", "Movie (2020).mkv")))
+            .Returns(false);
+        mockFs.Setup(fs => fs.DirectoryExists(GetPath("Downloads")))
             .Returns(true);
+        mockFs.Setup(fs => fs.GetDirectoryContents(new DirectoryInfo(GetPath("Downloads"))))
+            .Returns([
+                new DirectoryInfo(GetPath("Downloads", "Sample")),
+                new FileInfo(GetPath("Downloads", "sample.mp4")),
+                new FileInfo(GetPath("Downloads", "info.nfo")),
+                new FileInfo(GetPath("Downloads", "info.txt"))
+            ]);
         mockFs.Setup(fs => fs.GetDirectoryPath(It.Is((string s) => s.Contains("Downloads"))))
             .Returns(GetPath("Downloads"));
         mockFs.Setup(fs => fs.GetDirectoryPath(It.Is((string s) => s.Contains("Movies"))))
@@ -174,7 +224,8 @@ public class WriteAsync
             MovieRenamePattern = GetPath("Movies", "{Title} ({Year})"),
             RemoveEmptyFolders = true,
             RenameFiles = true,
-            TagFiles = false
+            TagFiles = false,
+            IgnoredFiles = [IgnoredFile.Parse("*.txt")]
         };
 
         var mockFs = new Mock<IFileSystem>();
@@ -182,8 +233,11 @@ public class WriteAsync
             .Returns(false);
         mockFs.Setup(fs => fs.DirectoryExists("Downloads"))
             .Returns(true);
-        mockFs.Setup(fs => fs.DirectoryIsEmpty("Downloads"))
-            .Returns(false);
+        mockFs.Setup(fs => fs.GetDirectoryContents(new DirectoryInfo(GetPath("Downloads"))))
+            .Returns([
+                new FileInfo(GetPath("Downloads", "info.nfo")),
+                new FileInfo(GetPath("Downloads", "info.txt"))
+            ]);
         mockFs.Setup(fs => fs.GetDirectoryPath(It.IsAny<string>()))
             .Returns(GetPath());
         mockFs.Setup(fs => fs.PathContainsDirectory(It.IsAny<string>())).Returns(true);

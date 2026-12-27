@@ -52,10 +52,6 @@ public partial class RootCommandSettings
     [Description("Include adult titles in TMDB searches")]
     public bool? IncludeAdult { get; init; }
 
-    [CommandOption("--remove-empty-folders")]
-    [Description("Remove source folders after moving files if they are empty")]
-    public bool? RemoveEmptyFolders { get; init; }
-
     private void SetTaggingOptions(AutoTagConfig config)
     {
         if (AutoMode)
@@ -116,11 +112,6 @@ public partial class RootCommandSettings
         if (IncludeAdult.HasValue)
         {
             config.IncludeAdult = IncludeAdult.Value;
-        }
-
-        if (RemoveEmptyFolders.HasValue)
-        {
-            config.RemoveEmptyFolders = RemoveEmptyFolders.Value;
         }
     }
 }

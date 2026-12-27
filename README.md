@@ -26,34 +26,35 @@ ARGUMENTS:
     [paths]    Files or directories to process
 
 OPTIONS:
-    -h, --help                             Prints help information
-    -c, --config <PATH>                    Config file path
-    -p, --pattern <PATTERN>                Custom regex to parse TV episode information
-    -v, --verbose                          Enable verbose output mode
-        --set-default                      Set the current arguments as the default
-        --print-config                     Print loaded configuration and exit
-        --version                          Print version and exit
-        --no-rename                        Disable file and subtitle renaming
-        --tv-pattern <PATTERN>             Rename pattern for TV episodes
-        --movie-pattern <PATTERN>          Rename pattern for movies
-        --windows-safe                     Remove invalid Windows file name characters when renaming
-        --rename-subs                      Rename subtitle files
-        --rename-ext <EXTENSION>           Additional file extensions to include in renaming
-        --replace <REPLACE=REPLACEMENT>    Replace <REPLACE> with <REPLACEMENT> in file names
-        --year                             Include year when renaming TV episodes  
-    -a, --auto                             Auto tagging mode
-    -t, --tv                               TV tagging mode
-    -m, --movie                            Movie tagging mode
-        --no-tag                           Disable file tagging
-        --no-cover                         Disable cover art tagging
-        --manual                           Manually choose the TV series/movie for a file from search results
-        --extended-tagging                 Add more information to Matroska file tags. Reduces tagging speed
-        --apple-tagging                    Add extra tags to mp4 files for use with Apple devices and software
-    -l, --language <LANGUAGE>              Metadata language (default: en)
-        --search-language <LANGUAGE>       Additional languages to use when searching TMDB
-    -g, --episode-group                    Manually choose alternate episode orderings for a TV show
+    -h, --help                             Prints help information                                                 
+    -c, --config <PATH>                    Config file path                                                        
+    -p, --pattern <PATTERN>                Custom regex to parse TV episode information                            
+    -v, --verbose                          Enable verbose output mode                                              
+        --set-default                      Set the current arguments as the default                                
+        --print-config                     Print loaded configuration and exit                                     
+        --version                          Print version and exit                                                  
+        --no-rename                        Disable file and subtitle renaming                                      
+        --tv-pattern <PATTERN>             Rename pattern for TV episodes                                          
+        --movie-pattern <PATTERN>          Rename pattern for movies                                               
+        --windows-safe                     Remove invalid Windows file name characters when renaming               
+        --rename-subs                      Rename subtitle files                                                   
+        --rename-ext <EXTENSION>           Additional file extensions to include in renaming                       
+        --replace <REPLACE=REPLACEMENT>    Replace <REPLACE> with <REPLACEMENT> in file names                      
+        --year                             Include year when renaming TV episodes                                  
+        --remove-empty-folders             Remove source folders after moving files if they are empty              
+        --ignore <FILENAME>                File names to ignore when finding files or checking if folders are empty
+    -a, --auto                             Auto tagging mode (auto select mode based on file name)                 
+    -t, --tv                               TV tagging mode                                                         
+    -m, --movie                            Movie tagging mode                                                      
+        --no-tag                           Disable file tagging                                                    
+        --no-cover                         Disable cover art tagging                                               
+        --manual                           Manually choose the TV series/movie for a file from search results      
+        --extended-tagging                 Add more information to Matroska file tags. Reduces tagging speed       
+        --apple-tagging                    Add extra tags to mp4 files for use with Apple devices and software     
+    -l, --language <LANGUAGE>              Metadata language (default: en)                                         
+        --search-language <LANGUAGE>       Additional languages to use when searching TMDB                         
+    -g, --episode-group                    Manually choose alternate episode orderings for a TV show               
         --include-adult                    Include adult titles in TMDB searches
-        --remove-empty-folders             Remove source folders after moving files if they are empty
 ```
 
 ## Parsing
@@ -97,6 +98,19 @@ contains directories), so this can be used to automatically move files into a pa
 
 When using an absolute rename pattern the `--remove-empty-folders` option can be enabled to automatically delete the
 directory a file was sourced from after moving to the new directory.
+
+Use the `--ignore` option to specify file name patterns to ignore when checking if a directory is empty when the
+`--remove-empty-folders` option is enabled. This option allows passing a wildcard pattern to ignore files by name or
+extension, for example:
+
+- `--ignore "*.nfo"` - ignore any files with the .nfo extension
+- `--ignore "info.txt"` - ignore files named "info.txt" exactly
+- `--ignore "sample.*"` - ignore files named "sample" with any extension, **including directories called named "
+  sample"**
+
+Ignore patterns are case-insensitive. The ignore option also excludes matching files from file discovery, so this allows
+you to exclude video files such as sample clips that AutoTag would otherwise try to process. **Only direct contents of
+the source directory are checked for `--remove-empty-folders`, the contents of nested directories are not checked.**
 
 ### Rename Fields
 
@@ -240,8 +254,8 @@ AutoTag creates a config file to store default preferences at `~/.config/autotag
 not exist, a file will be created with the default settings:
 
 ```
-"configVer": 14,                          // Internal use
-"mode": 0,                                // Default tagging mode, 0 = TV, 1 = Movie, 2 = Auto
+"configVer": 17,                          // Internal use
+"mode": 2,                                // Default tagging mode, 0 = TV, 1 = Movie, 2 = Auto
 "manualMode": false,                      // Manual tagging mode
 "verbose": false,                         // Verbose output
 "addCoverArt": true,                      // Add cover art to files
@@ -249,8 +263,9 @@ not exist, a file will be created with the default settings:
 "renameFiles": true,                      // Rename files
 "organizeFolders": false,                 // Move files into TV season folders or movie folders
 "removeEmptyFolders": false,              // Remove source folders after moving files if they are empty
-"tvRenamePattern": "%1 - %2x%3:00 - %4",  // Pattern to rename TV files, %1 = Series Name, %2 = Season, %3 = Episode, %4 = Episode Title
-"movieRenamePattern": "%1 (%2)",          // Pattern to rename movie files, %1 = Title, %2 = Year
+"tvRenamePattern": "{Series} - {Season}", // Pattern to rename TV files
+"year": false,                            // Include year in TV file name even if not present originally
+"movieRenamePattern": "{Title} ({Year})", // Pattern to rename movie files
 "parsePattern": "",                       // Custom regex to parse TV episode information
 "windowsSafe": false,                     // Remove any invalid Windows file name characters
 "extendedTagging": false,                 // Add more information to Matroska file tags
@@ -261,7 +276,8 @@ not exist, a file will be created with the default settings:
 "searchLanguages": [],                    // Additional fallback languages to use when searching movies on TMDB
 "includeAdult": false,                    // Include adult titles in TMDB searches
 "episodeGroup": false,                    // Enable alternate episode ordering selection
-"fileNameReplaces": []                    // File name character replacements. Array of objects of the form { "replace": "", "replacement": "" }
+"fileNameReplaces": [],                   // File name character replacements. Array of objects of the form { "replace": "", "replacement": "" }
+"ignoredFiles": []                        // File name patterns to ignore for file discovery and empty folder checking
 ```
 
 ## Known Issues
