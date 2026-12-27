@@ -18,6 +18,8 @@ public class TryParse
     [InlineData("Bladerunner 2049 (2017).avi", "Bladerunner 2049", 2017)]
     [InlineData("Bladerunner 2049.mp4", "Bladerunner 2049", null)] // future year, so cannot be release year
     [InlineData("Heartland.2026.1080p.WEBRip.10Bit.DDP5.1.x265-NeoNoir.mkv", "Heartland", 2026)]
+    [InlineData("Digger.(2026).1080p.WEB-DL.AAC5.1.H.264.SUBS.ENG.SPA.mkv", "Digger", 2026)]
+    [InlineData("The Invite 2026 1080p AMZN WEB-DL DDP5 1 H 264-BYNDR.mkv", "The Invite", 2026)]
     public void Should_ParseCommonNamingFormats(string fileName, string title, int? year)
     {
         var parser = GetInstance();

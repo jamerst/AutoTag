@@ -51,17 +51,17 @@ public class MovieFileNameParser
         @"\bHMAX\b",
         @"\bNF\b",
         @"\bREMUX\b",
-        @"\bx\.?264\b",
-        @"\bx\.?265\b",
+        @"\bx[. ]?264\b",
+        @"\bx[. ]?265\b",
         @"\bHEVC\b",
         @"\bAVC\b",
-        @"\bH\.?264\b",
-        @"\bH\.?265\b",
+        @"\bH[. ]?264\b",
+        @"\bH[. ]?265\b",
         @"\bAAC(?:\d(?:\.\d)?)?\b",
         @"\bAC3(?:\.\d)?\b",
         @"\bDTS(?:-HD)?\b",
         @"\bFLAC\b",
-        @"\bDDP\d(?:\.\d)?\b",
+        @"\bDDP\d(?:[. ]\d)?\b",
         @"\bTrueHD\b",
         @"\bAtmos\b",
         @"\bDual(?:\s*Audio)?\b",
@@ -83,7 +83,8 @@ public class MovieFileNameParser
         @"\bSubtitles?\b",
         @"\bSubtitled\b",
         @"\bPT-BR\b",
-        @"\bENG\b"
+        @"\bENG\b",
+        @"\bSUBS\b"
     ];
 
     public bool TryParse(string filePath, [NotNullWhen(true)] out ParsedMovieFileName? result)
