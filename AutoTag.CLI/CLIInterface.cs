@@ -34,18 +34,7 @@ public class CLIInterface(IServiceProvider serviceProvider, IAnsiConsole console
     {
         if (type.IsError())
         {
-            if (!CurrentFile.Success)
-            {
-                CurrentFile.Status += $"{Environment.NewLine}    {status}";
-            }
-            else
-            {
-                CurrentFile.Status = status;
-            }
-        }
-        else if (CurrentFile.Success)
-        {
-            CurrentFile.Status = status;
+            CurrentFile.Errors.Add(status);
         }
 
         CurrentFile.HasWarnings |= type.IsWarning();
@@ -70,7 +59,7 @@ public class CLIInterface(IServiceProvider serviceProvider, IAnsiConsole console
                 .Title($"    [yellow]{Markup.Escape(message)}[/]")
                 .PageSize(10)
                 .AddChoices([
-                    ..options.Select((o, i) => (i, Markup.Escape(o))),
+                    .. options.Select((o, i) => (i, Markup.Escape(o))),
                     (null, "(Skip file)")
                 ])
                 .UseConverter(o => $"  {o.Value}")
@@ -155,7 +144,12 @@ public class CLIInterface(IServiceProvider serviceProvider, IAnsiConsole console
         foreach (var file in files.Where(f => !f.Success))
         {
             console.MarkupLineInterpolated($"[magenta]{file.Path}:[/]");
-            console.MarkupLineInterpolated($"[red]    {file.Status}\n[/]");
+            foreach (var error in file.Errors)
+            {
+                console.MarkupLineInterpolated($"[red]    {error}[/]");
+            }
+
+            console.WriteLine("\n");
         }
 
         return 1;
